@@ -215,10 +215,10 @@ td.num{white-space:nowrap}
         <h2>Premissas</h2>
         <div class="sim-in">
           <label>Investimento (R$)<input id="s-inv" type="number" min="0" step="10" value="1000"></label>
-          <label>CPM (R$)<input id="s-cpm" type="number" min="0.1" step="0.5" value="20"></label>
-          <label>CTR no link (%)<input id="s-ctr" type="number" min="0" step="0.1" value="1.5"></label>
-          <label>Conversão dos cliques (%)<input id="s-conv" type="number" min="0" step="0.1" value="2.9"></label>
-          <label>Ticket médio (R$)<input id="s-tk" type="number" min="0" step="1" value="150"></label>
+          <label>CPM (R$)<input id="s-cpm" type="number" min="0.1" step="0.05" value="15.15"></label>
+          <label>CTR no link (%)<input id="s-ctr" type="number" min="0" step="0.1" value="2"></label>
+          <label>Conversão dos cliques (%)<input id="s-conv" type="number" min="0" step="0.1" value="5"></label>
+          <label>Ticket médio (R$)<input id="s-tk" type="number" min="0" step="0.01" value="49.99"></label>
         </div>
         <div class="filtros" style="margin:14px 0 0"><button id="s-reset">Voltar ao cenário ROAS 3,3</button></div>
       </div>
@@ -433,7 +433,7 @@ if(token){$('app').hidden=false;carregar()}else mostrarLogin();
 var $=function(i){return document.getElementById(i)};
 var brl=function(n){return (n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
 var nf=function(n,d){return (n||0).toLocaleString('pt-BR',{maximumFractionDigits:d||0,minimumFractionDigits:d||0})};
-var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk'],pad={'s-inv':1000,'s-cpm':20,'s-ctr':1.5,'s-conv':2.9,'s-tk':150},K='aa_sim2';
+var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk'],pad={'s-inv':1000,'s-cpm':15.15,'s-ctr':2,'s-conv':5,'s-tk':49.99},K='aa_sim3';
 try{var sv=JSON.parse(localStorage.getItem(K)||'null');if(sv)ids.forEach(function(i){if(sv[i]!=null)$(i).value=sv[i]})}catch(e){}
 function v(i){var x=parseFloat($(i).value);return isFinite(x)&&x>=0?x:0}
 function calc(){

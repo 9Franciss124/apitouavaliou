@@ -120,6 +120,10 @@ td.num{white-space:nowrap}
   .grid2{grid-template-columns:1fr}
   .funil .row{grid-template-columns:110px 1fr 84px}
 }
+.sim-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.sim-in label{display:flex;flex-direction:column;gap:6px;color:var(--ink2);font-size:12.5px}
+.sim-in input{font-size:16px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -142,6 +146,7 @@ td.num{white-space:nowrap}
       <a data-v="funil"><svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg><span class="t">Funil</span></a>
       <a data-v="vendas"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16V9m6 7V5m6 11v-6"/></svg><span class="t">Vendas</span></a>
       <a data-v="pedidos"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg><span class="t">Pedidos</span><span class="badge" id="bd"></span></a>
+      <a data-v="simulacao"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h3M9.5 6.5v3M13 9h3M8 15l3 3M11 15l-3 3M13 15h3M13 17.5h3"/></svg><span class="t">Simulação ROAS</span></a>
     </nav>
     <div class="sidefoot">
       <select id="dias" aria-label="Período"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>
@@ -203,6 +208,27 @@ td.num{white-space:nowrap}
         <div id="vazio" class="muted small" style="padding:14px 0" hidden></div>
       </div>
     </section>
+
+    <section class="view" id="v-simulacao">
+      <h1>Simulação de ROAS</h1><p class="sub">Cenário de planejamento para anúncios no Meta Ads. Não são vendas reais: mude os campos e tudo recalcula.</p>
+      <div class="card">
+        <h2>Premissas</h2>
+        <div class="sim-in">
+          <label>Investimento (R$)<input id="s-inv" type="number" min="0" step="10" value="1000"></label>
+          <label>CPM (R$)<input id="s-cpm" type="number" min="0.1" step="0.5" value="20"></label>
+          <label>CTR no link (%)<input id="s-ctr" type="number" min="0" step="0.1" value="1.5"></label>
+          <label>Conversão dos cliques (%)<input id="s-conv" type="number" min="0" step="0.1" value="2.9"></label>
+          <label>Ticket médio (R$)<input id="s-tk" type="number" min="0" step="1" value="150"></label>
+          <label>Custo por venda: produto, frete, taxas (R$)<input id="s-cv" type="number" min="0" step="1" value="45"></label>
+        </div>
+        <div class="filtros" style="margin:14px 0 0"><button id="s-reset">Voltar ao cenário ROAS 3,3</button></div>
+      </div>
+      <div class="kpis" id="s-kpis"></div>
+      <div class="grid2">
+        <div class="card funil"><h2>Funil simulado</h2><div id="s-funil"></div></div>
+        <div class="card"><h2>Resultado</h2><div class="tabela"><table><tbody id="s-tab"></tbody></table></div><p class="muted small" id="s-be" style="margin:12px 0 0"></p></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -230,7 +256,7 @@ $('fl').addEventListener('submit',function(ev){
 $('sair').onclick=function(){token=null;try{sessionStorage.removeItem(TK)}catch(e){}mostrarLogin()};
 function ir(v){[].forEach.call(document.querySelectorAll('.view'),function(s){s.classList.toggle('on',s.id==='v-'+v)});[].forEach.call($('nav').children,function(a){a.classList.toggle('on',a.dataset.v===v)});try{history.replaceState(null,'','#'+v)}catch(e){}window.scrollTo(0,0)}
 $('nav').addEventListener('click',function(e){var a=e.target.closest('a');if(a)ir(a.dataset.v)});
-var h=(location.hash||'').slice(1);if(['geral','funil','vendas','pedidos'].indexOf(h)>=0)ir(h);
+var h=(location.hash||'').slice(1);if(['geral','funil','vendas','pedidos','simulacao'].indexOf(h)>=0)ir(h);
 function aplicaTema(t){if(t==='light')document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme')}
 try{aplicaTema(localStorage.getItem(TH))}catch(e){}
 $('tema').onclick=function(){var l=document.documentElement.getAttribute('data-theme')==='light';aplicaTema(l?'dark':'light');try{localStorage.setItem(TH,l?'dark':'light')}catch(e){}if(estado)desenhar()};
@@ -401,6 +427,32 @@ $('tb').addEventListener('click',function(e){
 });
 
 if(token){$('app').hidden=false;carregar()}else mostrarLogin();
+})();
+</script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var brl=function(n){return (n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
+var nf=function(n,d){return (n||0).toLocaleString('pt-BR',{maximumFractionDigits:d||0,minimumFractionDigits:d||0})};
+var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk','s-cv'],pad={'s-inv':1000,'s-cpm':20,'s-ctr':1.5,'s-conv':2.9,'s-tk':150,'s-cv':45},K='aa_sim';
+try{var sv=JSON.parse(localStorage.getItem(K)||'null');if(sv)ids.forEach(function(i){if(sv[i]!=null)$(i).value=sv[i]})}catch(e){}
+function v(i){var x=parseFloat($(i).value);return isFinite(x)&&x>=0?x:0}
+function calc(){
+  var inv=v('s-inv'),cpm=v('s-cpm')||1,ctr=v('s-ctr')/100,conv=v('s-conv')/100,tk=v('s-tk'),cv=v('s-cv');
+  var imp=Math.round(inv/cpm*1000),cl=Math.round(imp*ctr),cart=Math.round(cl*.08),chk=Math.round(cart*.5),vd=Math.round(cl*conv);
+  if(chk<vd)chk=vd;if(cart<chk)cart=chk;
+  var fat=vd*tk,roas=inv?fat/inv:0,cpc=cl?inv/cl:0,cpa=vd?inv/vd:0,lucro=fat-inv-vd*cv,roi=(inv+vd*cv)?lucro/(inv+vd*cv):0;
+  var mg=tk?(tk-cv)/tk:0,be=mg>0?1/mg:0;
+  $('s-kpis').innerHTML=[['ROAS',nf(roas,2)+'x','faturamento ÷ investimento'],['Faturamento',brl(fat),vd+' vendas'],['Lucro',brl(lucro),'ROI '+nf(roi*100,0)+'%'],['CPA',brl(cpa),'custo por venda no anúncio']].map(function(k,i){return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v'+(i==2?(lucro>=0?' pos':' neg'):'')+'">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>'}).join('');
+  var et=[['Impressões',imp],['Cliques no link',cl],['Adições ao carrinho',cart],['Checkouts iniciados',chk],['Compras',vd]],mx=imp||1;
+  $('s-funil').innerHTML=et.map(function(e,i){var w=i?Math.max(2,Math.sqrt(e[1]/mx)*100):100;return '<div class="row"><span>'+e[0]+'</span><div class="bar"><i style="width:'+w+'%"></i></div><span class="n">'+nf(e[1])+'</span></div>'}).join('');
+  $('s-tab').innerHTML=[['Investimento',brl(inv)],['CPM',brl(cpm)],['CPC',brl(cpc)],['CTR',nf(ctr*100,1)+'%'],['Conversão',nf(conv*100,1)+'%'],['Ticket médio',brl(tk)],['Custos das vendas',brl(vd*cv)],['Faturamento',brl(fat)],['ROAS',nf(roas,2)+'x'],['Lucro',brl(lucro)]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="num" style="text-align:right">'+r[1]+'</td></tr>'}).join('');
+  $('s-be').textContent=be?'ROAS mínimo para não ter prejuízo com essa margem: '+nf(be,2)+'x.':'Com esse custo por venda, a margem é zero ou negativa.';
+  try{var o={};ids.forEach(function(i){o[i]=$(i).value});localStorage.setItem(K,JSON.stringify(o))}catch(e){}
+}
+ids.forEach(function(i){$(i).addEventListener('input',calc)});
+$('s-reset').onclick=function(){ids.forEach(function(i){$(i).value=pad[i]});calc()};
+calc();
 })();
 </script>
 </body>

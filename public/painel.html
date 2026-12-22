@@ -211,8 +211,8 @@ td.num{white-space:nowrap}
     </section>
 
     <section class="view" id="v-simulacao">
-      <h1>Simulação de ROAS</h1><p class="sub">Cenário de planejamento para anúncios no Meta Ads. Não são vendas reais: mude os campos e tudo recalcula.</p>
-      <div class="card">
+      <h1>Simulação de ROAS</h1><p class="sub">Cenário de planejamento para anúncios no Meta Ads. Não são vendas reais.</p>
+      <div class="card" hidden>
         <h2>Premissas</h2>
         <div class="sim-in">
           <label>Investimento (R$)<input id="s-inv" type="number" min="0" step="10" value="1000"></label>
@@ -225,12 +225,11 @@ td.num{white-space:nowrap}
           <label>Downsell: % dos compradores que aceitam<input id="s-ds" type="number" min="0" max="100" step="1" value="10"></label>
           <label>Downsell: preço (R$)<input id="s-dsp" type="number" min="0" step="0.01" value="27"></label>
         </div>
-        <div class="filtros" style="margin:14px 0 0"><button id="s-reset">Voltar ao cenário ROAS 3,3</button></div>
       </div>
       <div class="kpis" id="s-kpis"></div>
       <div class="card bl"><h2>Faturamento por oferta</h2><div id="s-of"></div></div>
       <div class="grid2">
-        <div class="card funil"><h2>Funil simulado</h2><div id="s-funil"></div></div>
+        <div class="card funil"><h2>Funil</h2><div id="s-funil"></div></div>
         <div class="card"><h2>Resultado</h2><div class="tabela"><table><tbody id="s-tab"></tbody></table></div><p class="muted small" id="s-be" style="margin:12px 0 0"></p></div>
       </div>
     </section>
@@ -440,7 +439,6 @@ var $=function(i){return document.getElementById(i)};
 var brl=function(n){return (n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
 var nf=function(n,d){return (n||0).toLocaleString('pt-BR',{maximumFractionDigits:d||0,minimumFractionDigits:d||0})};
 var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk','s-ob','s-obp','s-ds','s-dsp'],pad={'s-inv':1000,'s-cpm':15.15,'s-ctr':1.8,'s-conv':4.7,'s-tk':49.99,'s-ob':30,'s-obp':19.9,'s-ds':10,'s-dsp':27},K='aa_sim5';
-try{var sv=JSON.parse(localStorage.getItem(K)||'null');if(sv)ids.forEach(function(i){if(sv[i]!=null)$(i).value=sv[i]})}catch(e){}
 function v(i){var x=parseFloat($(i).value);return isFinite(x)&&x>=0?x:0}
 function calc(){
   var inv=v('s-inv'),cpm=v('s-cpm')||1,ctr=v('s-ctr')/100,conv=v('s-conv')/100,tk=v('s-tk'),ob=Math.min(v('s-ob'),100)/100,obp=v('s-obp'),ds=Math.min(v('s-ds'),100)/100,dsp=v('s-dsp');
@@ -454,10 +452,8 @@ function calc(){
   $('s-be').textContent='Produto online: lucro = faturamento total − investimento em anúncio. Qualquer ROAS acima de 1x já paga o anúncio.';
   var of=[['Produto principal',fp],['Order bump',fob],['Downsell',fds]];
   $('s-of').innerHTML=of.map(function(o){var pc=fat?o[1]/fat*100:0;return '<div class="r"><span>'+o[0]+'</span><div class="b"><i style="width:'+pc+'%"></i></div><span>'+brl(o[1])+'</span></div>'}).join('');
-  try{var o={};ids.forEach(function(i){o[i]=$(i).value});localStorage.setItem(K,JSON.stringify(o))}catch(e){}
 }
 ids.forEach(function(i){$(i).addEventListener('input',calc)});
-$('s-reset').onclick=function(){ids.forEach(function(i){$(i).value=pad[i]});calc()};
 calc();
 })();
 </script>

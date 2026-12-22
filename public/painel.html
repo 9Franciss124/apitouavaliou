@@ -219,7 +219,6 @@ td.num{white-space:nowrap}
           <label>CTR no link (%)<input id="s-ctr" type="number" min="0" step="0.1" value="1.5"></label>
           <label>Conversão dos cliques (%)<input id="s-conv" type="number" min="0" step="0.1" value="2.9"></label>
           <label>Ticket médio (R$)<input id="s-tk" type="number" min="0" step="1" value="150"></label>
-          <label>Custo por venda: produto, frete, taxas (R$)<input id="s-cv" type="number" min="0" step="1" value="45"></label>
         </div>
         <div class="filtros" style="margin:14px 0 0"><button id="s-reset">Voltar ao cenário ROAS 3,3</button></div>
       </div>
@@ -434,20 +433,19 @@ if(token){$('app').hidden=false;carregar()}else mostrarLogin();
 var $=function(i){return document.getElementById(i)};
 var brl=function(n){return (n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
 var nf=function(n,d){return (n||0).toLocaleString('pt-BR',{maximumFractionDigits:d||0,minimumFractionDigits:d||0})};
-var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk','s-cv'],pad={'s-inv':1000,'s-cpm':20,'s-ctr':1.5,'s-conv':2.9,'s-tk':150,'s-cv':45},K='aa_sim';
+var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk'],pad={'s-inv':1000,'s-cpm':20,'s-ctr':1.5,'s-conv':2.9,'s-tk':150},K='aa_sim2';
 try{var sv=JSON.parse(localStorage.getItem(K)||'null');if(sv)ids.forEach(function(i){if(sv[i]!=null)$(i).value=sv[i]})}catch(e){}
 function v(i){var x=parseFloat($(i).value);return isFinite(x)&&x>=0?x:0}
 function calc(){
-  var inv=v('s-inv'),cpm=v('s-cpm')||1,ctr=v('s-ctr')/100,conv=v('s-conv')/100,tk=v('s-tk'),cv=v('s-cv');
+  var inv=v('s-inv'),cpm=v('s-cpm')||1,ctr=v('s-ctr')/100,conv=v('s-conv')/100,tk=v('s-tk');
   var imp=Math.round(inv/cpm*1000),cl=Math.round(imp*ctr),cart=Math.round(cl*.08),chk=Math.round(cart*.5),vd=Math.round(cl*conv);
   if(chk<vd)chk=vd;if(cart<chk)cart=chk;
-  var fat=vd*tk,roas=inv?fat/inv:0,cpc=cl?inv/cl:0,cpa=vd?inv/vd:0,lucro=fat-inv-vd*cv,roi=(inv+vd*cv)?lucro/(inv+vd*cv):0;
-  var mg=tk?(tk-cv)/tk:0,be=mg>0?1/mg:0;
+  var fat=vd*tk,roas=inv?fat/inv:0,cpc=cl?inv/cl:0,cpa=vd?inv/vd:0,lucro=fat-inv,roi=inv?lucro/inv:0;
   $('s-kpis').innerHTML=[['ROAS',nf(roas,2)+'x','faturamento ÷ investimento'],['Faturamento',brl(fat),vd+' vendas'],['Lucro',brl(lucro),'ROI '+nf(roi*100,0)+'%'],['CPA',brl(cpa),'custo por venda no anúncio']].map(function(k,i){return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v'+(i==2?(lucro>=0?' pos':' neg'):'')+'">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>'}).join('');
   var et=[['Impressões',imp],['Cliques no link',cl],['Adições ao carrinho',cart],['Checkouts iniciados',chk],['Compras',vd]],mx=imp||1;
   $('s-funil').innerHTML=et.map(function(e,i){var w=i?Math.max(2,Math.sqrt(e[1]/mx)*100):100;return '<div class="row"><span>'+e[0]+'</span><div class="bar"><i style="width:'+w+'%"></i></div><span class="n">'+nf(e[1])+'</span></div>'}).join('');
-  $('s-tab').innerHTML=[['Investimento',brl(inv)],['CPM',brl(cpm)],['CPC',brl(cpc)],['CTR',nf(ctr*100,1)+'%'],['Conversão',nf(conv*100,1)+'%'],['Ticket médio',brl(tk)],['Custos das vendas',brl(vd*cv)],['Faturamento',brl(fat)],['ROAS',nf(roas,2)+'x'],['Lucro',brl(lucro)]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="num" style="text-align:right">'+r[1]+'</td></tr>'}).join('');
-  $('s-be').textContent=be?'ROAS mínimo para não ter prejuízo com essa margem: '+nf(be,2)+'x.':'Com esse custo por venda, a margem é zero ou negativa.';
+  $('s-tab').innerHTML=[['Investimento',brl(inv)],['CPM',brl(cpm)],['CPC',brl(cpc)],['CTR',nf(ctr*100,1)+'%'],['Conversão',nf(conv*100,1)+'%'],['Ticket médio',brl(tk)],['Faturamento',brl(fat)],['ROAS',nf(roas,2)+'x'],['Lucro',brl(lucro)]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="num" style="text-align:right">'+r[1]+'</td></tr>'}).join('');
+  $('s-be').textContent='Produto online: lucro = faturamento − investimento em anúncio. Qualquer ROAS acima de 1x já paga o anúncio.';
   try{var o={};ids.forEach(function(i){o[i]=$(i).value});localStorage.setItem(K,JSON.stringify(o))}catch(e){}
 }
 ids.forEach(function(i){$(i).addEventListener('input',calc)});

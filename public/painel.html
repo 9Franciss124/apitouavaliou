@@ -215,12 +215,12 @@ td.num{white-space:nowrap}
       <div class="card" hidden>
         <h2>Premissas</h2>
         <div class="sim-in">
-          <label>Investimento (R$)<input id="s-inv" type="number" min="0" step="10" value="1000"></label>
-          <label>CPM (R$)<input id="s-cpm" type="number" min="0.1" step="0.05" value="15.15"></label>
+          <label>Investimento (R$)<input id="s-inv" type="number" min="0" step="10" value="290"></label>
+          <label>CPM (R$)<input id="s-cpm" type="number" min="0.1" step="0.05" value="13"></label>
           <label>CTR no link (%)<input id="s-ctr" type="number" min="0" step="0.1" value="1.8"></label>
-          <label>Conversão dos cliques (%)<input id="s-conv" type="number" min="0" step="0.1" value="4.7"></label>
+          <label>Conversão dos cliques (%)<input id="s-conv" type="number" min="0" step="0.1" value="4.5"></label>
           <label>Preço do produto principal (R$)<input id="s-tk" type="number" min="0" step="0.01" value="49.99"></label>
-          <label>Order bump: % dos compradores que levam<input id="s-ob" type="number" min="0" max="100" step="1" value="30"></label>
+          <label>Order bump: % dos compradores que levam<input id="s-ob" type="number" min="0" max="100" step="1" value="33"></label>
           <label>Order bump: preço (R$)<input id="s-obp" type="number" min="0" step="0.01" value="19.90"></label>
           <label>Downsell: % dos compradores que aceitam<input id="s-ds" type="number" min="0" max="100" step="1" value="10"></label>
           <label>Downsell: preço (R$)<input id="s-dsp" type="number" min="0" step="0.01" value="27"></label>
@@ -438,7 +438,7 @@ if(token){$('app').hidden=false;carregar()}else mostrarLogin();
 var $=function(i){return document.getElementById(i)};
 var brl=function(n){return (n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
 var nf=function(n,d){return (n||0).toLocaleString('pt-BR',{maximumFractionDigits:d||0,minimumFractionDigits:d||0})};
-var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk','s-ob','s-obp','s-ds','s-dsp'],pad={'s-inv':1000,'s-cpm':15.15,'s-ctr':1.8,'s-conv':4.7,'s-tk':49.99,'s-ob':30,'s-obp':19.9,'s-ds':10,'s-dsp':27},K='aa_sim5';
+var ids=['s-inv','s-cpm','s-ctr','s-conv','s-tk','s-ob','s-obp','s-ds','s-dsp'],pad={'s-inv':290,'s-cpm':13,'s-ctr':1.8,'s-conv':4.5,'s-tk':49.99,'s-ob':33,'s-obp':19.9,'s-ds':10,'s-dsp':27},K='aa_sim5';
 function v(i){var x=parseFloat($(i).value);return isFinite(x)&&x>=0?x:0}
 function calc(){
   var inv=v('s-inv'),cpm=v('s-cpm')||1,ctr=v('s-ctr')/100,conv=v('s-conv')/100,tk=v('s-tk'),ob=Math.min(v('s-ob'),100)/100,obp=v('s-obp'),ds=Math.min(v('s-ds'),100)/100,dsp=v('s-dsp');

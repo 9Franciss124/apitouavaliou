@@ -43,7 +43,7 @@ nav button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 </svg>
 <header>
 <h1>Bingo de Natal</h1>
-<nav><button id="tab-j" aria-pressed="true">Minhas cartelas</button><button id="tab-c" aria-pressed="false">Cantar números</button></nav>
+<nav id="nav" hidden><button id="tab-j" aria-pressed="true">Minhas cartelas</button><button id="tab-c" aria-pressed="false">Cantar números</button></nav>
 </header>
 
 <style>
@@ -64,6 +64,8 @@ main{padding-bottom:48px}
 .grid .free{background:var(--bg);color:var(--gold)}
 .st{text-align:center;padding-top:10px;font-weight:800;min-height:34px}
 .win{background:var(--gold)}
+#now{position:sticky;top:8px;z-index:2;background:var(--pine);border-radius:16px;padding:10px 16px;margin:0 auto 12px;max-width:440px;min-height:58px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;font-weight:800}
+#now strong{font-size:32px;color:var(--gold);white-space:nowrap}
 </style>
 <main>
 <section id="view-j">
@@ -76,7 +78,8 @@ main{padding-bottom:48px}
     </details>
   </div>
   <div id="play" hidden>
-    <p style="text-align:center">Toque no número quando ele for cantado. Tire um print para guardar os códigos.</p>
+    <div id="now" role="status"><span id="now-t">Aguardando o sorteio começar</span><strong id="now-n" class="n"></strong></div>
+    <p style="text-align:center">Só dá para marcar número já cantado. Tire um print para guardar os códigos.</p>
     <div id="cards"></div>
     <div class="row" style="justify-content:center"><button id="clear" class="quiet">Limpar marcações</button><button id="newc" class="quiet">Trocar cartelas</button></div>
   </div>
@@ -98,7 +101,7 @@ main{padding-bottom:48px}
 <section id="view-c" hidden>
   <div>
     <div class="call">
-      <p>Só um celular sorteia: o de quem canta.</p>
+      <p id="cmsg" role="status">Os convidados só marcam o que você sortear aqui.</p>
       <div id="ball" class="n" aria-live="polite"><small id="let"></small><strong id="num">?</strong></div>
       <p id="last"></p>
       <button id="draw" class="go">Sortear número</button>
@@ -120,9 +123,12 @@ main{padding-bottom:48px}
 {
 const $=i=>document.getElementById(i),AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',L='BINGO',KEY='bingo-natal-1';
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
-let S={cards:[],drawn:[],voice:false,tab:'j'};
+let S={cards:[],drawn:[],voice:false,tab:'j',v:0,r:0,key:''};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const hk=location.hash.match(/^#cantar-([a-z0-9]+)$/);
+if(hk){S.key=hk[1];S.tab='c';save();try{history.replaceState(null,'',location.pathname)}catch(e){}}
+if(!S.key)S.tab='j';
 const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
 const valid=c=>c.length===4&&[...c].every(x=>AB.includes(x));
 const newCode=()=>Array.from({length:4},()=>AB[rnd(AB.length)]).join('');
@@ -164,7 +170,30 @@ $('qtd').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const s=n
 $('rec').onsubmit=e=>{e.preventDefault();const c=[...new Set($('rec-codes').value.split(/[\s,;]+/).map(norm).filter(Boolean))];
   if(!c.length||c.length>3||!c.every(valid)){$('rec-msg').textContent='Confira os códigos: são 4 letras ou números cada, até 3 cartelas.';return}
   $('rec-msg').textContent='';$('rec-codes').value='';take(c)};
-$('cards').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=+b.closest('.card').dataset.k,m=S.cards[k].marks,n=+b.dataset.n,i=m.indexOf(n);i<0?m.push(n):m.splice(i,1);save();paint(k)};
+$('cards').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=+b.closest('.card').dataset.k,n=+b.dataset.n;
+  const mark=()=>{const m=S.cards[k].marks,i=m.indexOf(n);i<0?m.push(n):m.splice(i,1);save();paint(k)};
+  if(S.cards[k].marks.includes(n)||called().includes(n))return mark();
+  const warn=t=>{const st=$('cards').children[k].querySelector('.st');st.textContent=t;clearTimeout(warnT);warnT=setTimeout(()=>{if(S.cards[k])paint(k)},2500)};
+  warn(S.v?`O ${n} ainda não foi cantado`:'O sorteio ainda não começou');
+  pull().then(()=>{if(S.cards[k]&&!S.cards[k].marks.includes(n)&&called().includes(n))mark()});
+};
+// Números cantados: vêm do celular de quem canta, pelo servidor
+let warnT=0,busy=null;
+const called=()=>S.v?S.drawn:[];
+function now(err){const d=called(),n=d[d.length-1];
+  $('now-t').textContent=err?'Sem conexão, tentando de novo':n?'Último número':'Aguardando o próximo sorteio';$('now-n').textContent=n&&!err?letter(n)+' '+n:''}
+function apply(e){
+  if(!e||!Array.isArray(e.d)||!(e.v>S.v)){now();return}
+  const nova=S.v&&e.r!==S.r;S.v=e.v;S.r=e.r;S.drawn=e.d;
+  S.cards.forEach(c=>c.marks=nova?[]:c.marks.filter(n=>e.d.includes(n)));
+  save();S.cards.forEach((_,k)=>paint(k));now();caller();
+}
+const pull=()=>busy||(busy=fetch('/api/bingo').then(r=>{if(!r.ok)throw 0;return r.json()}).then(apply).catch(()=>now(true)).finally(()=>busy=null));
+const send=async(acao,x)=>{
+  try{const r=await fetch('/api/bingo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chave:S.key,acao,n:S.drawn.length,...x})});
+    const e=await r.json();if(!r.ok)throw new Error(e.erro);apply(e);$('cmsg').textContent='Os convidados só marcam o que você sortear aqui.';return true}
+  catch(e){$('cmsg').textContent='Não consegui falar com o servidor. Confira a internet e tente de novo.';return false}
+};
 // Dois toques para ações que apagam
 const twice=(id,fn)=>{const b=$(id),t=b.textContent;let h=0;b.onclick=()=>{if(h){clearTimeout(h);h=0;b.textContent=t;fn()}else{b.textContent='Toque de novo para confirmar';h=setTimeout(()=>{h=0;b.textContent=t},3000)}}};
 twice('clear',()=>{S.cards.forEach(c=>c.marks=[]);save();showCards()});
@@ -183,12 +212,11 @@ function caller(pop){
   if(pop){$('ball').classList.remove('pop');void $('ball').offsetWidth;$('ball').classList.add('pop')}
 }
 const say=t=>{try{if(!S.voice)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=.9;speechSynthesis.speak(u)}catch(e){}};
-let lock=0;
-$('draw').onclick=()=>{if(Date.now()-lock<700)return;lock=Date.now();
-  const left=Array.from({length:75},(_,i)=>i+1).filter(n=>!S.drawn.includes(n));if(!left.length)return;
-  const n=left[rnd(left.length)];S.drawn.push(n);save();$('res').replaceChildren();caller(true);say(`Letra ${letter(n)}, número ${n}`)};
-twice('undo',()=>{S.drawn.pop();save();$('res').replaceChildren();caller()});
-twice('reset',()=>{S.drawn=[];save();$('res').replaceChildren();caller()});
+let lock=false;
+const act=async(acao,after)=>{if(lock)return;lock=true;$('draw').disabled=true;const v=S.v,ok=await send(acao);lock=false;$('res').replaceChildren();caller(ok&&S.v!==v&&acao==='sortear');if(ok&&S.v!==v&&after)after()};
+$('draw').onclick=()=>act('sortear',()=>{const n=S.drawn[S.drawn.length-1];say(`Letra ${letter(n)}, número ${n}`)});
+twice('undo',()=>act('desfazer'));
+twice('reset',()=>act('nova'));
 $('voice').onclick=()=>{S.voice=!S.voice;save();caller();say('Voz ligada')};
 $('chk').onsubmit=e=>{e.preventDefault();const c=norm($('chk-code').value);
   if(!valid(c)){$('res').textContent='Código inválido. São 4 letras ou números, no alto da cartela.';return}
@@ -197,7 +225,12 @@ $('chk').onsubmit=e=>{e.preventDefault();const c=norm($('chk-code').value);
   $('res').innerHTML=`<article class="card ${s.lines?'win':''}"><div class="top"><span>Conferência</span><span>Código <b>${c}</b></span></div><div class="grid">${head}${g.map((n,i)=>n?`<i class="${s.ok[i]?'on':''}">${n}</i>`:'<i class="free">★</i>').join('')}</div><p class="st">${msg}</p></article>`;$('chk-code').blur()};
 const tab=t=>{S.tab=t;save();for(const x of['j','c']){$('view-'+x).hidden=x!==t;$('tab-'+x).setAttribute('aria-pressed',x===t)}};
 $('tab-j').onclick=()=>tab('j');$('tab-c').onclick=()=>tab('c');
+$('nav').hidden=!S.key;
 showCards();caller();tab(S.tab);
+if(S.key)send(S.v?'ver':'importar',{d:S.drawn});
+pull();setInterval(()=>{if(!document.hidden)pull()},2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+addEventListener('hashchange',()=>location.reload());
 }
 </script>
 </body>

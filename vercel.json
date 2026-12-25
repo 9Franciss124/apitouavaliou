@@ -2,6 +2,10 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/bingo",
+      "destination": "/bingo.html"
+    },
+    {
       "source": "/curso",
       "destination": "/curso.html"
     },

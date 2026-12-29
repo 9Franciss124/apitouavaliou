@@ -125,6 +125,13 @@ td.num{white-space:nowrap}
 .sim-in label{display:flex;flex-direction:column;gap:6px;color:var(--ink2);font-size:12.5px}
 .sim-in input{font-size:16px}
 #s-of .r{grid-template-columns:140px 1fr 110px}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:900px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px}
+.mc .ml{display:flex;justify-content:space-between;align-items:center;color:var(--ink2);font-size:13px}
+.mc .ml i{font-style:normal;width:16px;height:16px;border:1px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-size:10px;color:var(--muted);cursor:help}
+.mc .mv{font-size:22px;font-weight:700;margin-top:6px;letter-spacing:-.3px}
+.mc.g .ml span,.mc.g .mv{color:var(--ok)}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
 </style>
 </head>
@@ -228,7 +235,7 @@ td.num{white-space:nowrap}
           <label>Downsell: preço (R$)<input id="s-dsp" type="number" min="0" step="0.01" value="27"></label>
         </div>
       </div>
-      <div class="kpis" id="s-kpis"></div>
+      <div class="mgrid" id="s-kpis"></div>
       <div class="card bl"><h2>Faturamento por oferta</h2><div id="s-of"></div></div>
       <div class="grid2">
         <div class="card funil"><h2>Funil</h2><div id="s-funil"></div></div>
@@ -447,7 +454,10 @@ function calc(){
   var imp=Math.round(inv/cpm*1000),cl=Math.round(imp*ctr),cart=Math.round(cl*.08),chk=Math.round(cart*.5),vd=Math.round(cl*conv);
   chk=Math.max(chk,Math.round(vd/0.6));cart=Math.max(cart,Math.round(chk/0.55));
   var nob=Math.round(vd*ob),nds=Math.round(vd*ds),fp=vd*tk,fob=nob*obp,fds=nds*dsp,fat=fp+fob+fds,roasp=inv?fp/inv:0,roas=inv?fat/inv:0,cpc=cl?inv/cl:0,cpa=vd?inv/vd:0,lucro=fat-inv,roi=inv?lucro/inv:0,tm=vd?fat/vd:0;
-  $('s-kpis').innerHTML=[['ROAS total',nf(roas,2)+'x','só o produto principal: '+nf(roasp,2)+'x'],['Faturamento total',brl(fat),vd+' vendas · ticket médio '+brl(tm)],['Lucro',brl(lucro),'ROI '+nf(roi*100,0)+'%'],['CPA',brl(cpa),'custo por venda no anúncio']].map(function(k,i){return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v'+(i==2?(lucro>=0?' pos':' neg'):'')+'">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>'}).join('');
+  var mg=fat?lucro/fat:0;
+  $('s-kpis').innerHTML=[['Faturamento bruto',brl(fat),'Tudo que entrou: produto, bump e downsell',0],['Gastos com anúncios',brl(inv),'Investimento no Meta Ads',0],['Ticket médio',brl(tm),'Faturamento ÷ número de vendas',0],['ROAS',nf(roas,2),'Faturamento ÷ gastos com anúncios',1],
+  ['Lucro',brl(lucro),'Faturamento líquido − gastos com anúncios',1],['ROI',nf(roi*100,0)+'%','Lucro ÷ gastos com anúncios',1],['Faturamento líquido',brl(fat),'Faturamento bruto − taxas',0],['Custos de produto',brl(0),'Produto digital: sem custo por unidade',0],
+  ['Taxas',brl(0),'Taxas do checkout (não incluídas na simulação)',0],['Margem',nf(mg*100,1)+'%','Lucro ÷ faturamento',1],['Vendas',nf(vd),'Compras do produto principal',0],['CPA',brl(cpa),'Gastos com anúncios ÷ vendas',0]].map(function(k){return '<div class="mc'+(k[3]?' g':'')+'"><div class="ml"><span>'+k[0]+'</span><i title="'+k[2]+'">i</i></div><div class="mv">'+k[1]+'</div></div>'}).join('');
   var et=[['Impressões',imp],['Cliques no link',cl],['Adições ao carrinho',cart],['Checkouts iniciados',chk],['Compras',vd]],mx=imp||1;
   $('s-funil').innerHTML=et.map(function(e,i){var w=i?Math.max(2,Math.sqrt(e[1]/mx)*100):100;return '<div class="row"><span>'+e[0]+'</span><div class="bar"><i style="width:'+w+'%"></i></div><span class="n">'+nf(e[1])+'</span></div>'}).join('');
   $('s-tab').innerHTML=[['Investimento',brl(inv)],['CPM',brl(cpm)],['CPC',brl(cpc)],['CTR',nf(ctr*100,1)+'%'],['Conversão',nf(conv*100,1)+'%'],['Produto principal',vd+' × '+brl(tk)+' = '+brl(fp)],['Order bump',nob+' × '+brl(obp)+' = '+brl(fob)],['Downsell',nds+' × '+brl(dsp)+' = '+brl(fds)],['Ticket médio real',brl(tm)],['Faturamento total',brl(fat)],['ROAS principal',nf(roasp,2)+'x'],['ROAS total',nf(roas,2)+'x'],['Lucro',brl(lucro)]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="num" style="text-align:right">'+r[1]+'</td></tr>'}).join('');
